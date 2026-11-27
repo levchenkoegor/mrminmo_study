@@ -58,14 +58,11 @@ df_descr.round(2).to_csv(output_dir / "df_motion_param_descriptives.csv", index=
 # One-tailed Welch t-tests (NoMinMo > MinMo) on participant-wise summary stats.
 
 metrics = ['dL', 'dP', 'dS', 'pitch', 'roll', 'yaw', 'mm_norm', 'mm_delt', 'enorm', 'outlier_frac']
-outlier_rows = {('mm_delt', 'max'), ('enorm', 'max')}
 rows = []
 for metric in metrics:
     for stat in ['median', 'mean', 'max']:
         d = df[df.metric == metric].groupby(['dataset', 'subject'])[stat].mean()
         nominmo, minmo = d['Movie I'], d['Movie II']
-        if (metric, stat) in outlier_rows:
-            nominmo = nominmo.drop('54')
         t = pg.ttest(nominmo, minmo, correction=True, alternative='greater')
         n1, n2 = len(nominmo), len(minmo)
         diff = nominmo.mean() - minmo.mean()
