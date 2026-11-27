@@ -18,8 +18,8 @@ grouped_dir.mkdir(parents=True, exist_ok=True)
 normalised_dir.mkdir(parents=True, exist_ok=True)
 
 datasets = {
-    'Movie I': Path('derivatives_nndb'),
-    'Movie II': Path('derivatives_btf')
+    'Movie I': Path('derivatives_nndb_3s'),
+    'Movie II': Path('derivatives_btf_3s')
 }
 DISPLAY = {'Movie I': 'Standard padding', 'Movie II': 'MR-MinMo'}
 COLORS = {'Movie I': '#2a78d6', 'Movie II': '#eb6834'}  # validated categorical slots 1-2
