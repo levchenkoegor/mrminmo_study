@@ -9,8 +9,8 @@ warnings.simplefilter("ignore")
 
 motion_param_labels = ['roll', 'pitch', 'yaw', 'dS', 'dL', 'dP']
 datasets = {
-    'Movie I': Path('derivatives_nndb'),
-    'Movie II': Path('derivatives_btf')
+    'Movie I': Path('derivatives_nndb_3s'),
+    'Movie II': Path('derivatives_btf_3s')
 }
 
 records = []
@@ -124,10 +124,10 @@ for label, base_path in datasets.items():
                     'dataset': label,
                     'metric': 'outlier_frac',
                     'source': 'outcount',
-                    'mean': round(np.mean(data), 4),
-                    'median': round(np.median(data), 4),
-                    'max': round(np.max(data), 4),
-                    'min': round(np.min(data), 4)
+                    'mean': round(np.mean(data), 6),
+                    'median': round(np.median(data), 6),
+                    'max': round(np.max(data), 6),
+                    'min': round(np.min(data), 6)
                 })
 
             except Exception as e:

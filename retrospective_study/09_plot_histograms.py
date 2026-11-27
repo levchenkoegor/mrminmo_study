@@ -8,8 +8,8 @@ import matplotlib.patheffects as path_effects
 # ------------------- Setup ------------------- #
 output_root = Path('/egor2/egor/MinMo_movements/retrospective_study/group_analysis')
 delta_csv = output_root / 'delta_max_per_subject.csv'
-btf_path = Path('derivatives_btf')
-nndb_path = Path('derivatives_nndb')
+btf_path = Path('derivatives_btf_3s')
+nndb_path = Path('derivatives_nndb_3s')
 
 delta_plot_dir = output_root / 'plots_motion_params_delta'
 delta_max_dir = output_root / 'plots_motion_params_delta_max'
