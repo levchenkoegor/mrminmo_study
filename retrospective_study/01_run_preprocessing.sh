@@ -2,27 +2,29 @@
 
 ###
 # The script does preprocessing using afni_proc.py function for both Movies dataset (NNdb and BackToTheFuture)
+# EPIs are downsampled to a common 3-s TR first (every 3rd volume for NNdb, every 2nd for BTF), after cutting dummy TRs
 ###
 
-export proj_folder=/data/elevchenko/MinMo_movements/retrospective_study
-export output_folder=/egor/MinMo_movements/retrospective_study
-max_jobs=8  # Set maximum number of parallel jobs
+export output_folder=/egor2/egor/MinMo_movements/retrospective_study
+max_jobs=20  # Set maximum number of parallel jobs
 
 
 for dataset in "NNdb" "BTF"; do
 
   if [ "$dataset" == "NNdb" ]; then
     export raw_data_folder=/data/ds002837
-    export data_deriv="$output_folder"/derivatives_nndb
-    subjects=$(ls -d "$raw_data_folder"/sub-* | grep -oP 'sub-\K\d+' | sort -n)
+    export data_deriv="$output_folder"/derivatives_nndb_3s
+    subjects=$(ls -d "$raw_data_folder"/sub-* | grep -oP 'sub-\K\d+' | grep -vx 47 | sort -n)  # sub-47: afni_proc.py fails (run of 13 TRs)
     #subjects="1 2" # just for a test
     n_trs_remove=8
+    step=3
   elif [ "$dataset" == "BTF" ]; then
-    export raw_data_folder=/data/elevchenko/MovieProject2/bids_data
-    export data_deriv="$output_folder"/derivatives_btf
+    export raw_data_folder=/egor2/egor/MovieProject2/bids_data
+    export data_deriv="$output_folder"/derivatives_btf_3s
     subjects=$(ls -d "$raw_data_folder"/sub-* | grep -oP 'sub-\K\d+' | sort -n)
     #subjects="01 02" # just for a test
     n_trs_remove="8 16 16"
+    step=2
   fi
 
 
@@ -65,21 +67,31 @@ for dataset in "NNdb" "BTF"; do
         fi
       fi
 
+      # Cut dummy TRs and downsample to 3 s
+      mkdir "$subject_folder"/epi_3s || exit 1
+      read -ra n_trs <<< "$n_trs_remove"
+      dsets_3s=()
+      for i in "${!dsets[@]}"; do
+        epi="$subject_folder"/epi_3s/$(basename "${dsets[$i]}")
+        3dTcat -tr 3 -prefix "$epi" "${dsets[$i]}[${n_trs[$i]:-${n_trs[0]}}..\$($step)]" || exit 1
+        dsets_3s+=("$epi")
+      done
+
       afni_proc.py \
           -subj_id "$subj_id" \
           -script "$script_path" \
           -out_dir "$results_path" \
-          -dsets "${dsets[@]}" \
-          -blocks tcat volreg scale regress \
-          -tcat_remove_first_trs $n_trs_remove \
+          -dsets "${dsets_3s[@]}" \
+          -blocks tcat volreg \
+          -outlier_polort 2 \
+          -find_var_line_blocks NONE \
           -volreg_align_to first \
           -volreg_opts_vr -twopass -twodup -maxdisp1D mm'.r$run' \
-          -volreg_compute_tsnr yes \
-          -regress_polort 2 \
           -remove_preproc_files \
           -html_review_style pythonic
 
       tcsh -xef "$script_path" 2>&1 | tee "$output_path"
+      rm -r "$subject_folder"/epi_3s
 
       # End timing
       end_time=$(date +%s)
@@ -101,8 +113,8 @@ done
 wait
 echo "All jobs completed."
 
-find ${output_folder}/derivatives_btf -type f \( -name "*.nii" -o -name "*.BRIK" \) -exec sh -c 'echo "Processing: {}"; gzip -f "{}"' \;
-find ${output_folder}/derivatives_nndb -type f \( -name "*.nii" -o -name "*.BRIK" \) -exec sh -c 'echo "Processing: {}"; gzip -f "{}"' \;
+find ${output_folder}/derivatives_btf_3s -type f \( -name "*.nii" -o -name "*.BRIK" \) -exec sh -c 'echo "Processing: {}"; gzip -f "{}"' \;
+find ${output_folder}/derivatives_nndb_3s -type f \( -name "*.nii" -o -name "*.BRIK" \) -exec sh -c 'echo "Processing: {}"; gzip -f "{}"' \;
 
 # Useful links:
 # https://github.com/lab-lab/nndb/tree/master/fMRI_preprocessing
