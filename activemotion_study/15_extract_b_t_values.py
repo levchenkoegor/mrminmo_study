@@ -33,8 +33,9 @@ roi_map = {roi: f"Mean_{roi_labels.loc[roi_labels['name'] == roi, 'id'].values[0
 movement_roi_map = {
     "cough": ['3b_face', '3a_face', '1_face', '4_face'],
     "sayHellotheremum": ['3b_face', '3a_face', '1_face', '4_face'],
-    "scratchleftcheek": ['3b_hand', '3a_hand', '1_hand', '4_hand'],
-    "scratchrightcheek": ['3b_hand', '3a_hand', '1_hand', '4_hand'],
+    # Cheek scratching stimulates the face (touched cheek) and the hand (moving hand), so both are extracted
+    "scratchleftcheek": ['3b_hand', '3a_hand', '1_hand', '4_hand', '3b_face', '3a_face', '1_face', '4_face'],
+    "scratchrightcheek": ['3b_hand', '3a_hand', '1_hand', '4_hand', '3b_face', '3a_face', '1_face', '4_face'],
     "lefthandtorightthigh": ['3b_hand', '3a_hand', '1_hand', '4_hand'],
     "righthandtoleftthigh": ['3b_hand', '3a_hand', '1_hand', '4_hand'],
     "crosslegsleftontop": ['3b_foot', '3a_foot', '1_foot', '4_foot'],
