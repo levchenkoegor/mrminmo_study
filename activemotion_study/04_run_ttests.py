@@ -18,6 +18,16 @@ df_mot_metrics = pd.read_csv(deriv_fldr / 'df_motion_metrics_all.csv')
 # Metrics to analyze
 metrics_to_analyze = ['mm', 'mm_delt', 'enorm', 'outliers', 'roll', 'pitch', 'yaw', 'dS', 'dL', 'dP']
 
+# Labels, colours and bin widths of the grouped plots (colours as in the Study 2 plots)
+COLORS = {'NoMinMo': '#2a78d6', 'MinMo': '#eb6834'}
+LABELS = {'NoMinMo': 'Standard padding', 'MinMo': 'MR-MinMo'}
+TITLES = {'mm': 'Absolute displacement', 'mm_delt': 'Framewise displacement',
+          'enorm': 'Euclidean norm framewise displacement', 'outliers': 'Outlier fraction',
+          'roll': 'Roll rotation', 'pitch': 'Pitch rotation', 'yaw': 'Yaw rotation',
+          'dS': 'Inferior-Superior translation', 'dL': 'Left-Right translation', 'dP': 'Anterior-Posterior translation'}
+STAT_NAMES = {'avg': 'mean', 'med': 'median', 'max': 'maximum', 'min': 'minimum'}
+BIN_WIDTHS = {'outliers': 0.01, 'mm': 0.25, 'mm_delt': 0.25, 'dS': 0.25}  # fraction of voxels or mm; 0.1 for the other metrics
+
 # Initialize a results list for descriptive statistics and p-values
 descriptive_results = []
 p_values = []
@@ -30,7 +40,7 @@ for metric in metrics_to_analyze:
     nominmo_data = df_mot_metrics[(df_mot_metrics['condition'] == 'NoMinMo') & (df_mot_metrics['metric'] == metric)]
     minmo_data = df_mot_metrics[(df_mot_metrics['condition'] == 'MinMo') & (df_mot_metrics['metric'] == metric)]
 
-    for statistic in ['max', 'min', 'avg']:
+    for statistic in ['max', 'min', 'med', 'avg']:  # avg last: used for the descriptive statistics below
         # Extract statistic. For the six motion parameters (signed values), use the
         # statistic of the absolute trial values, e.g. max(|x|) rather than |max(x)|
         if metric in ['roll', 'pitch', 'yaw', 'dS', 'dL', 'dP']:
@@ -42,7 +52,8 @@ for metric in metrics_to_analyze:
 
         # Shared binning
         combined_series = pd.concat([nominmo_series, minmo_series])
-        bin_edges = np.arange(combined_series.min(), combined_series.max() + 0.1, 0.1)
+        bin_width = BIN_WIDTHS.get(metric, 0.1)
+        bin_edges = np.arange(0, combined_series.max() + bin_width, bin_width)
         bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
         bar_width = (bin_edges[1] - bin_edges[0]) * 0.4
 
@@ -83,32 +94,26 @@ for metric in metrics_to_analyze:
 
         # --------- Save Grouped Histogram ---------
         plt.figure(figsize=(10, 6))
-        plt.bar(bin_centers - bar_width / 2, nominmo_counts, width=bar_width, color='blue', label='NoMinMo')
-        plt.bar(bin_centers + bar_width / 2, minmo_counts, width=bar_width, color='orange', label='MinMo')
-        if statistic == 'avg':
-            statistic_name = 'averages'
-        else:
-            statistic_name = statistic
-        plt.title(f'Distribution of {statistic_name} for {metric} metric', fontsize=24)
+        plt.bar(bin_centers - bar_width / 2, nominmo_counts, width=bar_width, color=COLORS['NoMinMo'], label=LABELS['NoMinMo'])
+        plt.bar(bin_centers + bar_width / 2, minmo_counts, width=bar_width, color=COLORS['MinMo'], label=LABELS['MinMo'])
+        plt.title(f'{TITLES[metric]}, trialwise {STAT_NAMES[statistic]}', fontsize=20)
         if metric in ['mm', 'mm_delt', 'dS', 'dL', 'dP', 'enorm']:
             plt.xlabel('Millimetres', fontsize=18)
         elif metric in ['roll', 'pitch', 'yaw']:
             plt.xlabel('Degrees', fontsize=18)
         elif metric in ['outliers']:
-            plt.xlabel('Percentages', fontsize=18)
-        plt.ylabel('Count', fontsize=18)
+            plt.xlabel('Fraction of voxels', fontsize=18)
+        plt.ylabel('Number of trials', fontsize=18)
         plt.xticks(fontsize=18)
         plt.yticks(fontsize=18)
         plt.legend(fontsize=18)
-        plt.grid(True)
-
-        # Same KDE overlay for grouped
-        #plt.plot(x_vals, kde_nominmo(x_vals) * len(nominmo_series) * bin_width, color='blue', lw=2, path_effects=[path_effects.withStroke(linewidth=3, foreground='black')])
-        #plt.plot(x_vals, kde_minmo(x_vals) * len(minmo_series) * bin_width, color='orange', lw=2, path_effects=[path_effects.withStroke(linewidth=3, foreground='black')])
+        plt.grid(True, color='#e6e6e6')
+        plt.gca().set_axisbelow(True)
+        plt.gca().spines[['top', 'right']].set_visible(False)
 
         # Line connecting peaks of bars
-        plt.plot(bin_centers, nominmo_counts, color='blue', lw=2, path_effects=[path_effects.withStroke(linewidth=3, foreground='black')], label='NoMinMo')
-        plt.plot(bin_centers, minmo_counts, color='orange', lw=2, path_effects=[path_effects.withStroke(linewidth=3, foreground='black')], label='MinMo')
+        plt.plot(bin_centers, nominmo_counts, color=COLORS['NoMinMo'], lw=2)
+        plt.plot(bin_centers, minmo_counts, color=COLORS['MinMo'], lw=2)
 
         plot_output_path = deriv_fldr / f'plots_movements_grouped/distribution_{metric}_{statistic}_grouped.png'
         plot_output_path.parent.mkdir(parents=True, exist_ok=True)
